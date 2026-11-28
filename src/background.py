@@ -4,7 +4,7 @@ import numpy as np
 # Sand + water area. The camera is fixed, so the polygon is drawn once by hand.
 # It leaves out the sky, the mountain, the moored boats, the buildings and the awnings at the bottom.
 ROI_POLYGON = np.array([
-    (0, 560), (100, 450), (600, 448), (900, 445), (1250, 432), (1620, 422), (1730, 418),
+    (0, 560), (100, 450), (600, 446), (900, 436), (1250, 420), (1620, 415), (1730, 415),
     (1850, 450), (1870, 780), (1840, 1000), (1720, 1080), (560, 1080), (300, 940), (0, 860),
 ], dtype=np.int32)
 

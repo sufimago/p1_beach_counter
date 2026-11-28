@@ -15,7 +15,7 @@ OUTPUT_DIR = 'outputs'
 # Frames used to build the empty beach (07:00, 08:00 and 09:00, almost nobody there)
 BACKGROUND_FRAMES = ['1660366800.jpg', '1660370400.jpg', '1660374000.jpg']
 
-MATCH_RADIUS = 15  # pixels, to decide if a detection corresponds to an annotated person
+MATCH_RADIUS = 20  # pixels (about half the height of a person near the shore)
 
 
 def draw_points(img: np.ndarray, points: np.ndarray, color: tuple, radius: int = 6) -> np.ndarray:
@@ -34,8 +34,9 @@ def main():
     roi = roi_mask(background.shape)
     cv2.imwrite(f'{OUTPUT_DIR}/background.jpg', background)
 
-    annotation_files = glob.glob(f'{ANNOTATIONS_DIR}/*.csv')
-    annotations = load_annotations(annotation_files[0]) if annotation_files else {}
+    annotations = {}
+    for csv_path in sorted(glob.glob(f'{ANNOTATIONS_DIR}/*.csv')):
+        annotations.update(load_annotations(csv_path))
     if not annotations:
         print('No annotations found, only the detections will be saved.\n')
 
@@ -47,7 +48,9 @@ def main():
             'heads': detect_heads(img, mask),
         }
 
+        # Only the people inside the region of interest are evaluated (the access ramp is left out)
         gt = annotations.get(name, np.empty((0, 2)))
+        gt = gt[roi[gt[:, 1].astype(int), gt[:, 0].astype(int)] > 0] if len(gt) else gt
         for method, points in detections.items():
             tp, fp, fn = match_points(gt, points, MATCH_RADIUS)
             results[method].append((name, len(gt), len(points), tp, fp, fn))

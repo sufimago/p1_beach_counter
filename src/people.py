@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 
 
-def count_blobs(mask: np.ndarray, min_area: int = 30) -> np.ndarray:
+def count_blobs(mask: np.ndarray, min_area: int = 100) -> np.ndarray:
     """Baseline: every connected component of the mask is one person.
 
     Returns the centroids (x, y) of the components that are big enough.
@@ -26,12 +26,13 @@ def hessian_eigenvalues(gray: np.ndarray, sigma: float) -> tuple:
     return trace / 2 + root, trace / 2 - root
 
 
-def detect_heads(img: np.ndarray, mask: np.ndarray, sigma: float = 2.0,
-                 threshold: float = 8, window: int = 11) -> np.ndarray:
+def detect_heads(img: np.ndarray, mask: np.ndarray, sigma: float = 2.5, threshold: float = 6,
+                 window: int = 21, max_lightness: int = 80) -> np.ndarray:
     """Finds heads as dark dots (hair) inside the foreground mask.
 
     Dark dot -> both eigenvalues of the Hessian are large and positive, so the score is the smallest one.
     Then non-maximum suppression (dilation) and thresholding, as in the dot detection of lesson 05.
+    The window of the non-maximum suppression is about the size of a person, so we keep one dot per person.
     """
     lightness = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[:, :, 0]
     _, l2 = hessian_eigenvalues(lightness, sigma)
@@ -40,6 +41,8 @@ def detect_heads(img: np.ndarray, mask: np.ndarray, sigma: float = 2.0,
     # A pixel is a peak if it is the maximum of its neighbourhood
     local_max = cv2.dilate(score, np.ones((window, window), np.uint8))
     peaks = (score == local_max) & (score > threshold) & (mask > 0)
+    # Hair is dark: drop the dots that are too bright (towel patterns, shadows under umbrellas)
+    peaks &= lightness < max_lightness
 
     ys, xs = np.nonzero(peaks)
     return np.column_stack([xs, ys])
