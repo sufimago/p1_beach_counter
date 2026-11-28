@@ -23,7 +23,7 @@ BLUE = '#2a78d6'    # heads method
 ORANGE = '#eb6834'  # baseline
 
 plt.rcParams.update({
-    'font.size': 10, 'axes.edgecolor': INK_2, 'axes.labelcolor': INK, 'text.color': INK,
+    'font.size': 8, 'axes.edgecolor': INK_2, 'axes.labelcolor': INK, 'text.color': INK,
     'xtick.color': INK_2, 'ytick.color': INK_2, 'axes.facecolor': SURFACE, 'figure.facecolor': 'white',
     'axes.spines.top': False, 'axes.spines.right': False,
 })
@@ -45,7 +45,7 @@ def show_images(panels, titles, path, ncols, crop=None, size=(12, 6)):
         if crop is not None:
             img = img[crop[0]:crop[1], crop[2]:crop[3]]
         ax.imshow(img, cmap='gray' if img.ndim == 2 else None)
-        ax.set_title(title, fontsize=10)
+        ax.set_title(title, fontsize=15)
         ax.axis('off')
     for ax in np.ravel(axs)[len(panels):]:
         ax.axis('off')
@@ -115,7 +115,7 @@ def main():
     # 4. Real vs predicted count per frame
     hours = [hour(n) for n in names]
     x = np.arange(len(names))
-    fig, ax = plt.subplots(figsize=(7, 3.4))
+    fig, ax = plt.subplots(figsize=(4.3, 2.6))
     ax.grid(axis='y', color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
     real = [len(g) for g in gts]
@@ -126,14 +126,14 @@ def main():
     ax.set_xticklabels(hours)
     ax.set_xlabel('Time of the frame')
     ax.set_ylabel('Number of people')
-    ax.legend(frameon=False, loc='upper left')
+    ax.legend(frameon=False, loc='upper left', fontsize=7.5)
     fig.tight_layout()
-    fig.savefig(f'{FIG_DIR}/counts.png', dpi=150)
+    fig.savefig(f'{FIG_DIR}/counts.png', dpi=220)
     plt.close(fig)
 
     # 5. F1 depending on the matching radius
     radii = np.arange(5, 45, 5)
-    fig, ax = plt.subplots(figsize=(5, 3.2))
+    fig, ax = plt.subplots(figsize=(3.2, 2.6))
     ax.grid(axis='y', color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
     for method, p in preds.items():
@@ -143,13 +143,13 @@ def main():
             f1.append(person_metrics(*[sum(v[i] for v in t) for i in range(3)])['f1'])
         ax.plot(radii, f1, color=colors[method], linewidth=1.5, marker='o', markersize=6, label=method)
     ax.axvline(MATCH_RADIUS, color=INK_2, linestyle=':', linewidth=1)
-    ax.text(MATCH_RADIUS + 0.6, 0.05, 'radius used', color=INK_2, fontsize=9)
+    ax.text(MATCH_RADIUS + 0.6, 0.64, 'radius used', color=INK_2, fontsize=7.5)
     ax.set_ylim(0, 0.7)
     ax.set_xlabel('Matching radius (px)')
     ax.set_ylabel('F1 (person level)')
-    ax.legend(frameon=False, loc='upper left')
+    ax.legend(frameon=False, loc='lower right', fontsize=7.5)
     fig.tight_layout()
-    fig.savefig(f'{FIG_DIR}/radius.png', dpi=150)
+    fig.savefig(f'{FIG_DIR}/radius.png', dpi=220)
     plt.close(fig)
 
     # 6. Hits and errors of the heads method on a crop (13:00)
@@ -170,8 +170,6 @@ def main():
     fig, ax = plt.subplots(figsize=(10, 4))
     ax.imshow(rgb(view[440:700, 700:1500]))
     ax.axis('off')
-    ax.set_title('13:00 - green circle: correct head, red cross: false detection, cyan triangle: missed person',
-                 fontsize=10)
     fig.tight_layout()
     fig.savefig(f'{FIG_DIR}/errors.png', dpi=150, bbox_inches='tight')
     plt.close(fig)
