@@ -15,25 +15,30 @@ def load_annotations(csv_path: str) -> dict:
     return {name: np.array(p) for name, p in points.items()}
 
 
-def match_points(gt: np.ndarray, pred: np.ndarray, radius: float) -> tuple:
+def greedy_match(gt: np.ndarray, pred: np.ndarray, radius: float) -> list:
     """Greedy matching: the closest pairs (gt, pred) are matched first, each point only once.
 
-    Returns (TP, FP, FN).
+    Returns the list of matched index pairs (i_gt, j_pred).
     """
     if len(gt) == 0 or len(pred) == 0:
-        return 0, len(pred), len(gt)
+        return []
 
     dist = np.linalg.norm(gt[:, None, :] - pred[None, :, :], axis=2)
     pairs = np.argwhere(dist <= radius)
     pairs = pairs[np.argsort(dist[pairs[:, 0], pairs[:, 1]])]
 
-    used_gt, used_pred = set(), set()
+    used_gt, used_pred, matches = set(), set(), []
     for i, j in pairs:
         if i not in used_gt and j not in used_pred:
             used_gt.add(i)
             used_pred.add(j)
+            matches.append((i, j))
+    return matches
 
-    tp = len(used_gt)
+
+def match_points(gt: np.ndarray, pred: np.ndarray, radius: float) -> tuple:
+    """Returns (TP, FP, FN) after matching the detections with the annotations."""
+    tp = len(greedy_match(gt, pred, radius))
     return tp, len(pred) - tp, len(gt) - tp
 
 

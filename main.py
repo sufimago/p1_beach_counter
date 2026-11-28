@@ -4,7 +4,7 @@ import os
 import cv2
 import numpy as np
 
-from src.background import empty_beach, foreground_mask, roi_mask
+from src.background import empty_beach, foreground_mask, roi_mask, water_mask
 from src.evaluation import load_annotations, match_points, mse, person_metrics
 from src.people import count_blobs, detect_heads
 
@@ -32,6 +32,7 @@ def main():
 
     background = empty_beach([images[name] for name in BACKGROUND_FRAMES])
     roi = roi_mask(background.shape)
+    water = water_mask(background, roi)
     cv2.imwrite(f'{OUTPUT_DIR}/background.jpg', background)
 
     annotations = {}
@@ -42,10 +43,10 @@ def main():
 
     results = {'baseline': [], 'heads': []}
     for name, img in images.items():
-        mask = foreground_mask(img, background, roi)
+        mask = foreground_mask(img, background, roi, water)
         detections = {
             'baseline': count_blobs(mask),
-            'heads': detect_heads(img, mask),
+            'heads': detect_heads(img, mask, water),
         }
 
         # Only the people inside the region of interest are evaluated (the access ramp is left out)

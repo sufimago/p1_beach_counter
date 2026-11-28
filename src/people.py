@@ -26,17 +26,20 @@ def hessian_eigenvalues(gray: np.ndarray, sigma: float) -> tuple:
     return trace / 2 + root, trace / 2 - root
 
 
-def detect_heads(img: np.ndarray, mask: np.ndarray, sigma: float = 2.5, threshold: float = 6,
-                 window: int = 21, max_lightness: int = 80) -> np.ndarray:
+def detect_heads(img: np.ndarray, mask: np.ndarray, water: np.ndarray, sigma_sand: float = 2.5,
+                 sigma_water: float = 2.0, threshold: float = 8, window: int = 25,
+                 max_lightness: int = 80) -> np.ndarray:
     """Finds heads as dark dots (hair) inside the foreground mask.
 
     Dark dot -> both eigenvalues of the Hessian are large and positive, so the score is the smallest one.
     Then non-maximum suppression (dilation) and thresholding, as in the dot detection of lesson 05.
     The window of the non-maximum suppression is about the size of a person, so we keep one dot per person.
+    The swimmers are further away and only the head is visible, so the water uses a smaller sigma.
     """
     lightness = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[:, :, 0]
-    _, l2 = hessian_eigenvalues(lightness, sigma)
-    score = np.maximum(l2, 0)
+    _, l2_sand = hessian_eigenvalues(lightness, sigma_sand)
+    _, l2_water = hessian_eigenvalues(lightness, sigma_water)
+    score = np.maximum(np.where(water > 0, l2_water, l2_sand), 0)
 
     # A pixel is a peak if it is the maximum of its neighbourhood
     local_max = cv2.dilate(score, np.ones((window, window), np.uint8))
