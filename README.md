@@ -4,7 +4,7 @@ Project 1 of **11761 – Image and Video Analysis** (Universitat de les Illes Ba
 
 Estimate the number of people on a beach from the still frames of a fixed webcam, using classical image-processing techniques, and validate the estimate against manual annotations.
 
-**Author:** Soufyane Youbi
+**Authors:** Soufyane Youbi, Alejandro Rodríguez Arguimbau
 
 ## Method
 
