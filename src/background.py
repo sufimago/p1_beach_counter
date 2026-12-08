@@ -64,8 +64,10 @@ def water_mask(background: np.ndarray, roi: np.ndarray) -> np.ndarray:
 
     # Keep only the biggest connected component (the sea)
     _, labels, stats, _ = cv2.connectedComponentsWithStats(water)
+    if len(stats) == 1:
+        return np.zeros_like(roi)
     biggest = 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])
-    return (labels == biggest).astype(np.uint8) * 255
+    return ((labels == biggest) & (roi > 0)).astype(np.uint8) * 255
 
 
 def foreground_mask(img: np.ndarray, background: np.ndarray, roi: np.ndarray, water: np.ndarray,

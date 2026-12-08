@@ -7,12 +7,12 @@ import cv2
 import numpy as np
 from matplotlib import pyplot as plt
 
-from main import BACKGROUND_FRAMES, MATCH_RADIUS
+from main import BACKGROUND_FRAMES, MATCH_RADIUS, ROOT
 from src.background import empty_beach, foreground_mask, relight_background, roi_mask, to_lab, water_mask
-from src.evaluation import greedy_match, load_annotations, match_points, person_metrics
+from src.evaluation import greedy_match, load_annotations, match_points, person_metrics, points_in_roi
 from src.people import count_blobs, detect_heads, hessian_eigenvalues
 
-FIG_DIR = 'report/figures'
+FIG_DIR = ROOT / 'report/figures'
 
 # Colors
 INK = '#0b0b0b'
@@ -56,7 +56,7 @@ def show_images(panels, titles, path, ncols, crop=None, size=(12, 6)):
 
 def main():
     os.makedirs(FIG_DIR, exist_ok=True)
-    paths = sorted(glob.glob('data/raw/*.jpg'))
+    paths = sorted(glob.glob(str(ROOT / 'data/raw/*.jpg')))
     names = [os.path.basename(p) for p in paths]
     images = [cv2.imread(p) for p in paths]
 
@@ -64,12 +64,14 @@ def main():
     roi = roi_mask(background.shape)
     water = water_mask(background, roi)
     annotations = {}
-    for csv_path in sorted(glob.glob('data/annotations/*.csv')):
+    for csv_path in sorted(glob.glob(str(ROOT / 'data/annotations/*.csv'))):
         annotations.update(load_annotations(csv_path))
     gts = []
     for n in names:
         gt = annotations.get(n, np.empty((0, 2)))
-        gts.append(gt[roi[gt[:, 1].astype(int), gt[:, 0].astype(int)] > 0] if len(gt) else gt)
+        if n not in annotations:
+            raise ValueError(f'Missing annotations for report frame: {n}')
+        gts.append(points_in_roi(gt, roi))
 
     masks = [foreground_mask(img, background, roi, water) for img in images]
     preds = {'Baseline (blobs)': [count_blobs(m) for m in masks],

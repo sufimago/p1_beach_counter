@@ -46,4 +46,33 @@ pip install -r requirements.txt
 
 python main.py          # results per image, detections saved in outputs/
 python make_figures.py  # regenerates report/figures/
+python validate.py      # 27-setting audit, alternating-frame folds, zones and radius sensitivity
 ```
+
+## Validation and proposal checklist
+
+All three deliverables are included: functional source code and point annotations,
+the four-page technical summary (`report/report.pdf`, editable Word version), and
+presentation material (`slides/slides.pdf`, editable PowerPoint version).
+
+`main.py` also writes `outputs/per_image.csv` and `outputs/metrics.json`.
+The mean per-image accuracy requested in the proposal is **0.206** for blobs and
+**0.340** for heads. Pooled accuracy is 0.237 and 0.377 respectively. Here accuracy
+means TP / (TP + FP + FN), because point detection has no defined true negatives.
+Missing CSV entries are treated as unlabelled images and excluded from validation;
+a makesense point export cannot distinguish an unlabelled image from an explicitly
+annotated empty image. Invalid or out-of-image points are excluded before ROI lookup.
+
+`validate.py` exports `outputs/validation.json` and `outputs/grid_search.csv`.
+Its explicit grid varies threshold (6, 8, 10), maximum lightness (60, 80, 100)
+and suppression window (21, 25, 29). It selects training F1, breaking ties by MSE.
+The two alternating-frame folds obtain held-out F1 **0.545 / 0.571**, selecting
+different windows (21 / 25 px). This is a new audit, not a reconstruction of the
+original tuning history; the report and slides have been corrected accordingly.
+The published detector settings and main results above are unchanged.
+Both folds share a morning background and one day, so these checks do not establish
+generalization to new days or cameras. Zone checks match within each zone separately.
+
+The dataset has ten frames from 07:00 to 17:00 CEST, with no 16:00 frame.
+The ROI is specific to this fixed camera and 1920×1080 resolution.
+Run the evaluation regression tests with `python -m unittest discover -s tests`.
