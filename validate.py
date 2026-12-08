@@ -13,7 +13,7 @@ import numpy as np
 from main import ANNOTATIONS_DIR, BACKGROUND_FRAMES, MATCH_RADIUS, OUTPUT_DIR, RAW_DIR
 from src.background import empty_beach, foreground_mask, roi_mask, water_mask
 from src.evaluation import load_annotations, match_points, points_in_roi, summarize
-from src.people import count_blobs, hessian_eigenvalues
+from src.people import count_blobs, detect_heads, hessian_eigenvalues
 
 
 def rows_for(names, gts, predictions, indices):
@@ -38,6 +38,17 @@ def main():
     gts = [points_in_roi(annotations[n], roi) for n in names]
     masks = [foreground_mask(img, background, roi, water) for img in images]
     baseline = [count_blobs(mask) for mask in masks]
+    reference = cv2.cvtColor(images[0], cv2.COLOR_BGR2GRAY).astype(np.float32)
+    camera_shifts = {}
+    for name, img in zip(names, images):
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        (dx, dy), response = cv2.phaseCorrelate(reference, gray)
+        camera_shifts[name] = {'dx_px': dx, 'dy_px': dy, 'response': response}
+
+    # Ablation: treat water as sand, including shadow removal and opening.
+    no_water = np.zeros_like(water)
+    uniform_predictions = [detect_heads(img, foreground_mask(img, background, roi, no_water), no_water)
+                           for img in images]
 
     # Cache derivatives and maxima: parameter search need not recompute the images.
     grid = list(itertools.product((6, 8, 10), (60, 80, 100), (21, 25, 29)))
@@ -87,7 +98,9 @@ def main():
               'they do not measure generalization to new days or cameras.',
               'selection': 'maximize training F1, break ties with lower training MSE',
               'grid': {'threshold': [6, 8, 10], 'max_lightness': [60, 80, 100], 'window': [21, 25, 29]},
-              'folds': folds, 'zones': zones, 'matching_radius_sensitivity': radius_results}
+              'folds': folds, 'zones': zones, 'matching_radius_sensitivity': radius_results,
+              'camera_shifts': camera_shifts,
+              'without_water_branch': summarize(rows_for(names, gts, uniform_predictions, all_indices))}
     OUTPUT_DIR.mkdir(exist_ok=True)
     with open(OUTPUT_DIR / 'validation.json', 'w', encoding='utf-8') as f:
         json.dump(report, f, indent=2, allow_nan=False)

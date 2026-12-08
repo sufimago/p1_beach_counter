@@ -75,4 +75,10 @@ generalization to new days or cameras. Zone checks match within each zone separa
 
 The dataset has ten frames from 07:00 to 17:00 CEST, with no 16:00 frame.
 The ROI is specific to this fixed camera and 1920×1080 resolution.
+The supplementary JSON also records phase-correlation shifts against the first
+frame (all below 1 px in magnitude) and an ablation treating water as sand.
+That ablation obtains F1 = **0.353**, compared with **0.548** for the full method;
+it disables the entire water branch (both mask processing and detection scale).
+The pinned requirements have been checked in a clean Python 3.10 environment.
+All Lab thresholds use OpenCV's uint8 encoding (L ranges from 0 to 255).
 Run the evaluation regression tests with `python -m unittest discover -s tests`.

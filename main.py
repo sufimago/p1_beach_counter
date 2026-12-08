@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 
 from src.background import empty_beach, foreground_mask, roi_mask, water_mask
-from src.evaluation import load_annotations, match_points, points_in_roi, summarize
+from src.evaluation import load_annotations, match_points, person_metrics, points_in_roi, summarize
 from src.people import count_blobs, detect_heads
 
 ROOT = Path(__file__).resolve().parent
@@ -101,7 +101,7 @@ def main():
         writer.writerow(['method', 'image', 'real', 'predicted', 'tp', 'fp', 'fn', 'accuracy'])
         for method, rows in results.items():
             for row in rows:
-                writer.writerow([method, *row, summarize([row])['accuracy']])
+                writer.writerow([method, *row, person_metrics(*row[3:])['accuracy']])
 
 
 if __name__ == '__main__':
