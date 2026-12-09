@@ -67,7 +67,10 @@ annotated empty image. Invalid or out-of-image points are excluded before ROI lo
 Its explicit grid varies threshold (6, 8, 10), maximum lightness (60, 80, 100)
 and suppression window (21, 25, 29). It selects training F1, breaking ties by MSE.
 The two alternating-frame folds obtain held-out F1 **0.545 / 0.571**, selecting
-different windows (21 / 25 px). This is a new audit, not a reconstruction of the
+different windows (21 / 25 px). Both folds select threshold 6, which over-counts: on
+the same held-out frames the published setting (threshold 8) loses only 0.005 / 0.014 F1
+but lowers the MSE from 3673 to 718 and from 483 to 75, so threshold 8 is kept.
+This is a new audit, not a reconstruction of the
 original tuning history; the report and slides have been corrected accordingly.
 The published detector settings and main results above are unchanged.
 Both folds share a morning background and one day, so these checks do not establish
@@ -79,6 +82,8 @@ The supplementary JSON also records phase-correlation shifts against the first
 frame (all below 1 px in magnitude) and an ablation treating water as sand.
 That ablation obtains F1 = **0.353**, compared with **0.548** for the full method;
 it disables the entire water branch (both mask processing and detection scale).
-The pinned requirements have been checked in a clean Python 3.10 environment.
+The pinned requirements have been checked in a clean Python 3.11 virtual environment:
+the tests pass and `metrics.json`, `per_image.csv`, `validation.json` and `grid_search.csv`
+are byte-identical to those produced in the conda environment above.
 All Lab thresholds use OpenCV's uint8 encoding (L ranges from 0 to 255).
 Run the evaluation regression tests with `python -m unittest discover -s tests`.
